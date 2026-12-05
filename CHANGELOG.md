@@ -27,6 +27,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   from applying. Deleting takes only the events you could delete one by one; another member's
   private event, or one you may not edit, moves to the default calendar instead. Existing API
   callers that send no body keep today's behavior unchanged.
+- **See recent changes to your sign-in methods.** Account settings list passkey changes,
+  password changes and two-factor changes. Other browsers with push enabled get a notice.
+- **User-verified passkeys satisfy two-factor authentication.** You can sign in or confirm
+  account changes with a verified passkey. Password and SSO sign-ins still ask for a code
+  when the authenticator app is enabled. Activating the app revokes earlier passkeys, and
+  this update requires fresh enrollment for accounts with an active authenticator app.
 
 ### Fixed
 - **A hidden birthday layer hides every birthday of a day.** With the birthday layer switched
@@ -160,12 +166,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   installer asks for both addresses under single sign-on. `GET /api/v1/auth/oidc/config` also
   reports `provider` (`oidc`, `homeassistant` or `null`); nothing was removed from the API.
 - **Household members can sign in with passkeys without an external identity provider.** Add a
-  passkey in account settings and sign in with your device. A verified passkey satisfies
-  two-factor authentication. Password and SSO sign-ins still require a code when the
-  authenticator app is enabled. Activating the app or changing your password removes
-  existing passkeys. Removing a passkey signs out other devices.
-- **See recent changes to your sign-in methods.** Account settings list passkey changes,
-  password changes and two-factor changes. Other browsers with push enabled get a notice.
+  passkey in account settings and sign in with your device. Accounts with two-factor
+  authentication enabled still ask for a code, including when confirming passkey changes.
+  Changing your password removes your passkeys. Removing a passkey signs out other devices.
 
 ### Fixed
 - **Uploading a document larger than 1 MB behind Nginx works with the example configuration, and a rejected upload says that it was too large.** `nginx.conf.example` set no `client_max_body_size`, so Nginx accepted only 1 MB and rejected larger documents before they reached Yuvomi, with nothing in the Yuvomi log. The example now allows 140 MB, enough for the highest `MAX_UPLOAD_MB`, and the installation guide explains the limit. A request rejected as too large, by Yuvomi or by a proxy in front of it, now shows its own message instead of "Unknown error". Thanks to @SourceControlDown for the report (#2973).
