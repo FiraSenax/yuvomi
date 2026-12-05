@@ -10,8 +10,9 @@ const SCHEMA_REFUSAL = 'or the request does not match the documented schema (`re
  */
 const passkeyOp = /** @type {(options:PasskeyOperation)=>ReturnType<typeof op>} */ (/** @type {unknown} */ (op));
 
-export function authPaths() {
-  return withCaseReasons('auth', CASE_REASONS, {
+/** `/api/v1/auth/passkeys/config` to `/api/v1/auth/passkeys/login/verify`. */
+function authPasskeyPaths() {
+  return {
     '/api/v1/auth/passkeys/config': {
       get: passkeyOp({ summary: "Read passkey availability", tag: 'Auth', auth: false, stateChanging: false,
         description: "Returns enabled and login_enabled; no sign-in or configured origin is required to read availability.",
@@ -75,22 +76,12 @@ export function authPaths() {
         } }, 400: { description: "Invalid or expired credential proof" }, 403: { description: "Origin, account or policy refusal" }, 409: { description: "Passkeys unavailable" }, 429: { description: "Too many attempts" }, 500: { description: "Unexpected authentication failure" } },
       }),
     },
-    '/api/v1/auth/me/sign-in-changes': {
-      get: {
-        ...passkeyOp({
-          summary: 'Read your recent sign-in method changes', tag: 'Auth', auth: true, stateChanging: false,
-          description: 'The last 50 changes of the signed-in account, newest first. Requires a browser session.',
-          responses: {
-            200: { description: 'Recent changes', content: {
-              'application/json': { schema: { $ref: '#/components/schemas/SignInChangesResponse' } },
-            } },
-            401: { $ref: '#/components/responses/Unauthorized' },
-            403: { $ref: '#/components/responses/Forbidden' },
-          },
-        }),
-        security: [{ cookieAuth: [] }],
-      },
-    },
+  };
+}
+
+/** `/api/v1/auth/login` to `/api/v1/auth/logout-others`. */
+function authSignInPaths() {
+  return {
     '/api/v1/auth/login': {
       post: op({
         summary: 'Login with username and password',
@@ -267,6 +258,12 @@ export function authPaths() {
         },
       }),
     },
+  };
+}
+
+/** `/api/v1/auth/oidc/config` to `/api/v1/auth/oidc/link/start`. */
+function authOidcPaths() {
+  return {
     '/api/v1/auth/oidc/config': {
       get: op({
         summary: 'Get sign-in availability',
@@ -353,6 +350,12 @@ export function authPaths() {
         },
       }),
     },
+  };
+}
+
+/** `/api/v1/auth/setup` to `/api/v1/auth/reset-password/check`. */
+function authSetupAndResetPaths() {
+  return {
     '/api/v1/auth/setup': {
       post: op({
         summary: 'Initial setup: create first admin',
@@ -471,6 +474,12 @@ export function authPaths() {
         },
       }),
     },
+  };
+}
+
+/** `/api/v1/auth/invites` to `/api/v1/auth/invites/accept`. */
+function authInvitePaths() {
+  return {
     '/api/v1/auth/invites': {
       get: op({
         summary: 'List pending invitations',
@@ -564,6 +573,12 @@ export function authPaths() {
         },
       }),
     },
+  };
+}
+
+/** `/api/v1/auth/me` to `/api/v1/auth/me/avatar/gravatar`. */
+function authOwnAccountPaths() {
+  return {
     '/api/v1/auth/me': {
       get: op({
         summary: 'Get current authenticated user',
@@ -578,6 +593,22 @@ export function authPaths() {
           500: { $ref: '#/components/responses/InternalServerError' },
         },
       }),
+    },
+    '/api/v1/auth/me/sign-in-changes': {
+      get: {
+        ...passkeyOp({
+          summary: 'Read your recent sign-in method changes', tag: 'Auth', auth: true, stateChanging: false,
+          description: 'The last 50 changes of the signed-in account, newest first. Requires a browser session.',
+          responses: {
+            200: { description: 'Recent changes', content: {
+              'application/json': { schema: { $ref: '#/components/schemas/SignInChangesResponse' } },
+            } },
+            401: { $ref: '#/components/responses/Unauthorized' },
+            403: { $ref: '#/components/responses/Forbidden' },
+          },
+        }),
+        security: [{ cookieAuth: [] }],
+      },
     },
     '/api/v1/auth/onboarding-seen': {
       post: op({
@@ -692,6 +723,12 @@ export function authPaths() {
         },
       }),
     },
+  };
+}
+
+/** `/api/v1/auth/users` to `/api/v1/auth/users/{id}`. */
+function authUserPaths() {
+  return {
     '/api/v1/auth/users': {
       get: op({
         summary: 'List family users',
@@ -795,6 +832,12 @@ export function authPaths() {
         },
       }),
     },
+  };
+}
+
+/** `/api/v1/auth/devices` to `/api/v1/auth/users/{id}/devices/sign-out`. */
+function authDevicePaths() {
+  return {
     '/api/v1/auth/devices': {
       get: op({
         summary: 'List your signed-in devices',
@@ -925,6 +968,12 @@ export function authPaths() {
         },
       }),
     },
+  };
+}
+
+/** `/api/v1/auth/api-tokens` to `/api/v1/auth/api-tokens/{id}/remove`. */
+function authApiTokenPaths() {
+  return {
     '/api/v1/auth/api-tokens': {
       get: op({ summary: 'List API tokens', tag: 'Auth', admin: true }),
       post: op({
@@ -981,6 +1030,20 @@ export function authPaths() {
         },
       }),
     },
+  };
+}
+
+export function authPaths() {
+  return withCaseReasons('auth', CASE_REASONS, {
+    ...authPasskeyPaths(),
+    ...authSignInPaths(),
+    ...authOidcPaths(),
+    ...authSetupAndResetPaths(),
+    ...authInvitePaths(),
+    ...authOwnAccountPaths(),
+    ...authUserPaths(),
+    ...authDevicePaths(),
+    ...authApiTokenPaths(),
   });
 }
 
@@ -999,7 +1062,8 @@ const CASE_REASONS = {
   '/api/v1/auth/login': {
     post: '`account_cannot_sign_in` (403, the account is deactivated or may not sign in), `password_login_disabled` (403, password login is turned off for this instance)',
   },
-  '/api/v1/auth/2fa/enable': { post: INVALID_CODE },
+  '/api/v1/auth/2fa/enable': { post: `${INVALID_CODE}, `
+    + '`no_pending_setup` (409, no setup was started), `already_enabled` (409, two-factor authentication is already turned on)' },
   // #1909: was die Anmeldeseite und das Konto-Blatt unterscheiden.
   '/api/v1/auth/2fa/verify': { post: '`two_factor_no_pending_sign_in` (401, no sign-in is waiting for a code, or it has expired), `account_cannot_sign_in` (403, the account is deactivated or may not sign in)' },
   '/api/v1/auth/2fa/setup': { post: '`already_enabled` (409, two-factor authentication is already turned on)' },
