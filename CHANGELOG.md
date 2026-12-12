@@ -14,6 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   are unaffected when the setting is off, and a one-person household never shows it.
 - **See recent changes to your sign-in methods.** Account settings list passkey changes,
   password changes and two-factor changes. Other browsers with push enabled get a notice.
+- **User-verified passkeys satisfy two-factor authentication.** You can sign in or confirm
+  account changes with a verified passkey. Password and SSO sign-ins still ask for a code
+  when the authenticator app is enabled. Activating the app revokes earlier passkeys, and
+  this update requires fresh enrollment for accounts with an active authenticator app.
 
 ### Fixed
 - **The server no longer crashes when a calendar or address book server closes a large

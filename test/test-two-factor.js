@@ -510,9 +510,8 @@ test('JEDER Aufruf von setupAuthSession steht hinter der Frage nach dem zweiten 
   // ein Scanner ueber ALLE Quellen der Auth-Schicht (test/helpers/auth-sources.js),
   // kein Ausschnitt aus einer Datei.
   //
-  // Die Liste der Ausnahmen ist bewusst EINE: /setup, die Einladung und der
-  // Passwort-Reset melden nicht selbst an. Als Ausnahme eingetragen wuerden sie
-  // genau dann zur Luecke, wenn jemand ihnen spaeter eine Anmeldung beigibt.
+  // The code and passkey verification routes supply MFA directly. Other
+  // session creation paths must check whether the account has TOTP enabled.
   /** @type {string[]} */
   const callers = [];
   /** @type {string[]} */
@@ -530,9 +529,12 @@ test('JEDER Aufruf von setupAuthSession steht hinter der Frage nach dem zweiten 
       const header = lines[start];
       callers.push(header.trim().slice(0, 48));
 
-      // Die Verify-Route ist selbst die Pruefung.
+      // Code verification and required WebAuthn UV supply their own proof.
       if (header.includes("'/2fa/verify'")) return;
-      if (lines.slice(start, index).join('\n').includes('twoFactor.isEnabled')) return;
+      const beforeSession = lines.slice(start, index).join('\n');
+      if (header.includes("'/passkeys/login/verify'") && beforeSession.includes('await passkeys.finishAuthentication(')
+          && line.includes('setupAuthSession(req, res, user, true)')) return;
+      if (beforeSession.includes('twoFactor.isEnabled')) return;
 
       unguarded.push(`${path}:${index + 1} (Route ab Zeile ${start + 1}: ${header.trim().slice(0, 60)})`);
     });

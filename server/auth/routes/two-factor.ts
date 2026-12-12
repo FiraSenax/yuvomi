@@ -149,8 +149,9 @@ export function buildTwoFactorRoutes(targetRouter: TargetRouter, { requireAuth, 
       const database = db.get();
       const { recovery_codes: codes } = withTx(database, () => {
         const setup = twoFactor.confirmSetup(database, req.authUserId, code);
-        // Starting two-factor authentication ends sessions on other devices.
-        invalidateUserSessions(req.authUserId, req.sessionID, database);
+        // Revoke credentials enrolled before the authenticator app protected
+        // this account. Handle rotation also cancels in-flight registrations.
+        invalidateUserSessions(req.authUserId, req.sessionID, database, true);
         recordSignInChange(database, req.authUserId, 'two_factor_enabled', req.get('User-Agent'));
         return setup;
       });
